@@ -67,7 +67,7 @@ public sealed class PlatformToolsNoticeTests
     }
 
     [Theory] // the NOTICE is only accepted from a package whose adb files ARE the shipped engine
-    [InlineData("engine/PhoneLink.Bridge.exe", "adb.exe")]
+    [InlineData("engine/adb.exe", "adb.exe")]
     [InlineData("engine/AdbWinApi.dll", "AdbWinApi.dll")]
     [InlineData("engine/AdbWinUsbApi.dll", "AdbWinUsbApi.dll")]
     public void FetchScript_ProvesThePackagedAdbFilesAreTheShippedEngine(string manifestPath, string packageFile)

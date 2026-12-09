@@ -6,6 +6,16 @@
        Directory.Build.props and is stamped into the assembly/file version resources. -->
   <assemblyIdentity version="1.0.0.0" name="PhoneLinkPro.app"/>
 
+  <!-- Runs with the user's own rights: never requests elevation and never uses UI access
+       (Microsoft UAC guidance: every executable declares its requested execution level). -->
+  <trustInfo xmlns="urn:schemas-microsoft-com:asm.v2">
+    <security>
+      <requestedPrivileges xmlns="urn:schemas-microsoft-com:asm.v3">
+        <requestedExecutionLevel level="asInvoker" uiAccess="false"/>
+      </requestedPrivileges>
+    </security>
+  </trustInfo>
+
   <!-- Per-monitor DPI awareness for crisp UI on high-DPI displays -->
   <asmv3:application>
     <asmv3:windowsSettings>

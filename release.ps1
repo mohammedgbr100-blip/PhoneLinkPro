@@ -7,8 +7,9 @@
 #
 #  Steps: repo checks -> clean controlled output -> build (warnings are
 #  errors) -> tests (0 failed, 0 skipped) -> publish (engine-integrity
-#  gate) -> publish content checks -> installer -> signing (or UNSIGNED
-#  labelling) -> SHA-256 checksums -> release-manifest.json.
+#  gate) -> publish content checks -> sign app binaries (or UNSIGNED /
+#  TESTSIGNED labelling) -> installer (Setup + uninstaller signed by ISCC
+#  when an identity is configured) -> SHA-256 checksums -> release-manifest.json.
 #
 #  This script never pushes, never tags, never touches the network, and
 #  deletes nothing outside its controlled output directories.
@@ -163,7 +164,22 @@ if (-not (Test-Path 'Licenses\platform-tools-NOTICE.txt')) {
 }
 foreach ($blocker in $distributionBlockers) { Step "DISTRIBUTION BLOCKER: $blocker" }
 
-# ---------- 8) installer ----------
+# ---------- 8) signing first-party binaries (BEFORE the installer packages them) ----------
+# v1.2.1 audit: the installer used to be built first and the app binaries signed afterwards, so
+# a signed release would still have installed UNSIGNED PhoneLinkPro.exe/.dll. Sign them here;
+# build-installer.ps1 then signs the uninstaller stub and Setup itself through ISCC's SignTool.
+# Third-party engine and runtime files are never signed as ours (Security\sign.ps1 allowlist).
+Step 'Signing first-party binaries'
+& powershell -NoProfile -ExecutionPolicy Bypass -File 'Security\sign.ps1' -Files "$publishDir\PhoneLinkPro.exe;$publishDir\PhoneLinkPro.dll" -Quiet
+switch ($LASTEXITCODE) {
+    0 { $signature = 'trusted'; Step 'App binaries signed and verified' }
+    3 { $signature = 'test'; Step 'App binaries TEST-signed (untrusted test certificate: never releasable)' }
+    2 { $signature = 'none'; Step 'App binaries are UNSIGNED (no signing identity configured)' }
+    default { Fail 'signing was configured but failed' }
+}
+$signed = $signature -eq 'trusted'
+
+# ---------- 9) installer ----------
 $installerSource = 'dist\PhoneLinkPro-Setup.exe'
 $installerBuilt = $false
 if (-not $SkipInstaller) {
@@ -175,9 +191,16 @@ if (-not $SkipInstaller) {
         & powershell -NoProfile -ExecutionPolicy Bypass -File 'installer\test-installer-switches.ps1' -Iscc $iscc
         if ($LASTEXITCODE -ne 0) { Fail 'installer switch tests failed' }
         Step 'Installer (Inno Setup)'
-        & $iscc 'installer\PhoneLinkPro.iss' /Q
-        if ($LASTEXITCODE -ne 0) { Fail 'installer build failed' }
+        if (Test-Path $installerSource) { Remove-Item $installerSource -Force }
+        & powershell -NoProfile -ExecutionPolicy Bypass -File 'installer\build-installer.ps1' -Iscc $iscc
+        if ($LASTEXITCODE -ne 0) { Fail 'installer build failed (or its signing failed)' }
         $installerBuilt = $true
+        if ($signature -ne 'none') {
+            Step 'Installer signature check'
+            & powershell -NoProfile -ExecutionPolicy Bypass -File 'Security\sign.ps1' -Files $installerSource -VerifyOnly -Quiet
+            $expected = if ($signed) { 0 } else { 3 }
+            if ($LASTEXITCODE -ne $expected) { Fail 'the installer is not signed by the configured identity' }
+        }
     }
     else {
         Step 'Installer SKIPPED: Inno Setup 6 not installed'
@@ -185,23 +208,14 @@ if (-not $SkipInstaller) {
 }
 else { Step 'Installer skipped by request' }
 
-# ---------- 9) signing (or honest UNSIGNED labelling) ----------
-Step 'Signing'
-$signTargets = @("$publishDir\PhoneLinkPro.exe", "$publishDir\PhoneLinkPro.dll")
-if ($installerBuilt) { $signTargets += $installerSource }
-& powershell -NoProfile -ExecutionPolicy Bypass -File 'Security\sign.ps1' -Files ($signTargets -join ';') -Quiet
-$signExit = $LASTEXITCODE
-if ($signExit -eq 0) { $signed = $true; Step 'Outputs signed and verified' }
-elseif ($signExit -eq 2) { $signed = $false; Step 'Outputs are UNSIGNED (no signing identity configured)' }
-else { Fail 'signing was configured but failed' }
-
 # ---------- 10) stage artifacts + checksums ----------
 Step 'Checksums and release manifest'
 $releasable = $signed -and ($distributionBlockers.Count -eq 0)
-# Non-releasable artifacts never get release-looking names: unsigned ones say so, and a signed
-# build that is still blocked (licensing, step 7b) says that instead.
+# Non-releasable artifacts never get release-looking names: test-signed and unsigned ones say
+# so, and a signed build that is still blocked (licensing, step 7b) says that instead.
 $suffix = ''
-if (-not $signed) { $suffix = '-UNSIGNED' }
+if ($signature -eq 'test') { $suffix = '-TESTSIGNED' }
+elseif (-not $signed) { $suffix = '-UNSIGNED' }
 elseif (-not $releasable) { $suffix = '-BLOCKED' }
 
 $installerArtifact = $null
@@ -229,6 +243,7 @@ $manifest = [ordered]@{
     commitSha             = $commit
     builtUtc              = (Get-Date).ToUniversalTime().ToString('yyyy-MM-ddTHH:mm:ssZ')
     signed                = $signed
+    signature             = $signature
     releasable            = $releasable
     distributionBlockers  = $distributionBlockers
     installerBuilt        = $installerBuilt
@@ -246,7 +261,12 @@ $manifest | ConvertTo-Json | Set-Content (Join-Path $OutDir "release-manifest-v$
 
 if (-not $releasable) {
     $reasons = @('NOT FOR PUBLIC RELEASE', '')
-    if (-not $signed) {
+    if ($signature -eq 'test') {
+        $reasons += 'These artifacts are signed with a throwaway TEST certificate that Windows never'
+        $reasons += 'trusts. They prove the signing pipeline works and must never be distributed.'
+        $reasons += ''
+    }
+    elseif (-not $signed) {
         $reasons += 'These artifacts are UNSIGNED. Windows SmartScreen will warn users, and the'
         $reasons += 'files carry no publisher identity. Configure an Authenticode identity'
         $reasons += '(see Security\SIGNING.md) and re-run release.ps1 before distributing.'
@@ -258,6 +278,7 @@ if (-not $releasable) {
 
 Step "Release artifacts in $OutDir"
 Get-ChildItem $OutDir | ForEach-Object { Write-Host ("   " + $_.Name) }
-if (-not $signed) { Write-Host 'NOTE: UNSIGNED build - not publicly releasable.' -ForegroundColor Yellow }
+if ($signature -eq 'test') { Write-Host 'NOTE: TEST-signed build - not publicly releasable.' -ForegroundColor Yellow }
+elseif (-not $signed) { Write-Host 'NOTE: UNSIGNED build - not publicly releasable.' -ForegroundColor Yellow }
 if ($distributionBlockers.Count -gt 0) { Write-Host 'NOTE: licensing blockers open - not publicly releasable.' -ForegroundColor Yellow }
 exit 0

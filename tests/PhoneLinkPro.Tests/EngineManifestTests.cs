@@ -39,7 +39,7 @@ public sealed class EngineManifestTests : IDisposable
     {
         foreach (var name in new[]
                  {
-                     "PhoneLink.Engine.exe", "PhoneLink.Bridge.exe", "core.dat",
+                     "scrcpy.exe", "adb.exe", "scrcpy-server",
                      "AdbWinApi.dll", "AdbWinUsbApi.dll", "SDL2.dll", "libusb-1.0.dll",
                      "avcodec-61.dll", "avformat-61.dll", "avutil-59.dll", "swresample-5.dll",
                  })
@@ -117,21 +117,21 @@ public sealed class EngineManifestTests : IDisposable
     public void Generate_ComputesCorrectSha256()
     {
         CreateMandatoryFiles();
-        File.WriteAllBytes(Path.Combine(_engineDir, "core.dat"), Array.Empty<byte>());
+        File.WriteAllBytes(Path.Combine(_engineDir, "scrcpy-server"), Array.Empty<byte>());
         File.WriteAllBytes(Path.Combine(_engineDir, "SDL2.dll"), "abc"u8.ToArray());
 
         var text = GenerateOrFail();
 
-        Assert.Contains($"{EmptySha256} engine/core.dat", text);
+        Assert.Contains($"{EmptySha256} engine/scrcpy-server", text);
         Assert.Contains($"{AbcSha256} engine/SDL2.dll", text);
     }
 
     // ---------------------------------------------------------------- mandatory set
 
     [Theory] // a bundle that cannot run must not get a manifest
-    [InlineData("PhoneLink.Engine.exe")]
-    [InlineData("PhoneLink.Bridge.exe")]
-    [InlineData("core.dat")]
+    [InlineData("scrcpy.exe")]
+    [InlineData("adb.exe")]
+    [InlineData("scrcpy-server")]
     [InlineData("SDL2.dll")]
     [InlineData("libusb-1.0.dll")]
     [InlineData("AdbWinApi.dll")]

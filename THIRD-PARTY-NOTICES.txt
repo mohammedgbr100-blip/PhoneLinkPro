@@ -31,10 +31,11 @@ Full license texts:
 --------------------------------------------------------------------------------
 NOTE ON FILE NAMES
 --------------------------------------------------------------------------------
-For product-integration reasons some redistributed executables were renamed and
-placed in the "engine" subfolder of the installation directory. No source code
-of any component was modified. The mapping is stated for each component below so
-that recipients can identify exactly what they received.
+The redistributed third-party files are placed in the "engine" subfolder of the
+installation directory under their ORIGINAL upstream names, byte-for-byte as
+published (from v1.2.1 on; v1.2.0 and earlier used renamed copies). No source
+code of any component was modified. The files are listed for each component
+below so that recipients can identify exactly what they received.
 
 ================================================================================
 1. scrcpy
@@ -44,13 +45,13 @@ Upstream:       https://github.com/Genymobile/scrcpy
 Copyright:      Copyright (C) 2018 Genymobile
                 Copyright (C) 2018-2026 Romain Vimont
 License:        Apache License, Version 2.0  -> Licenses/Apache-2.0.txt
-Redistributed:  engine/PhoneLink.Engine.exe  (renamed from scrcpy.exe)
-                engine/core.dat              (renamed from scrcpy-server)
+Redistributed:  engine/scrcpy.exe           (unmodified, original name)
+                engine/scrcpy-server        (unmodified, original name)
 
 Changes made by the publisher of PhoneLink Pro, as required by section 4(b) of
 the Apache License, Version 2.0:
-  - The files "scrcpy.exe" and "scrcpy-server" were renamed as shown above.
-  - No modification was made to the contents of either file.
+  - None. Both files are redistributed unmodified, under their original names.
+  - (Up to v1.2.0 they were shipped renamed; that renaming has been removed.)
   - The program is invoked with the documented environment variables ADB,
     SCRCPY_SERVER_PATH and SCRCPY_ICON_PATH, and with documented command-line
     options. No patch was applied to the program itself.
@@ -67,14 +68,14 @@ License:        Apache License, Version 2.0  -> Licenses/Apache-2.0.txt
 Obtained from:  Google's prebuilt platform-tools_r36.0.0-win.zip, as fetched
                 (SHA-256 pinned) by scrcpy's app/deps/adb_windows.sh at v3.3.4
                 and shipped inside the official scrcpy-win64-v3.3.4.zip.
-Redistributed:  engine/PhoneLink.Bridge.exe  (renamed from adb.exe)
-                engine/AdbWinApi.dll         (unmodified, original name)
-                engine/AdbWinUsbApi.dll      (unmodified, original name)
+Redistributed:  engine/adb.exe              (unmodified, original name)
+                engine/AdbWinApi.dll        (unmodified, original name)
+                engine/AdbWinUsbApi.dll     (unmodified, original name)
 
 Changes made by the publisher of PhoneLink Pro, as required by section 4(b) of
 the Apache License, Version 2.0:
-  - The file "adb.exe" was renamed as shown above.
-  - No modification was made to the contents of any of these files.
+  - None. These files are redistributed unmodified, under their original names.
+  - (Up to v1.2.0 adb.exe was shipped renamed; that renaming has been removed.)
 
 AdbWinApi.dll version resource:    2.0.0.0, "Android SDK", Google, inc.,
                                    Copyright (C) 2006 The Android Open Source

@@ -1,7 +1,7 @@
 # ============================================================
 #  PhoneLink Pro - reproduce the Android SDK Platform-Tools NOTICE for the bundled adb
 #
-#  The bundled engine/PhoneLink.Bridge.exe is Google's prebuilt adb.exe from
+#  The bundled engine/adb.exe is Google's prebuilt adb.exe, unmodified, from
 #  Platform-Tools 36.0.0 (build 13206524), the exact package scrcpy v3.3.4 takes it
 #  from (app/deps/adb_windows.sh). It statically links third-party libraries whose
 #  licences require their notices to travel with the binary; Google lists them in
@@ -41,7 +41,7 @@ $PackageSize   = 7138784
 $Revision      = 'Pkg.Revision=36.0.0'
 # Shipped engine file (Resources\engine.manifest path) = file inside platform-tools\
 $EngineFiles = [ordered]@{
-    'engine/PhoneLink.Bridge.exe' = 'adb.exe'
+    'engine/adb.exe' = 'adb.exe'
     'engine/AdbWinApi.dll' = 'AdbWinApi.dll'
     'engine/AdbWinUsbApi.dll' = 'AdbWinUsbApi.dll'
 }

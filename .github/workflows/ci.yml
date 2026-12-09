@@ -24,7 +24,7 @@ jobs:
     if: github.event.repository.visibility == 'public'
     # Standard GitHub-hosted Windows runner (free for public repositories); not a larger runner.
     runs-on: windows-latest
-    timeout-minutes: 30
+    timeout-minutes: 50
     env:
       SCRCPY_VERSION: v3.3.4
       # SHA-256 of the official scrcpy-win64-v3.3.4.zip, taken from the release's
@@ -70,14 +70,14 @@ jobs:
           $lines = @(Get-Content Resources/engine.manifest)
           if ($lines[0] -ne 'PLP-ENGINE-MANIFEST 1') { throw "unexpected manifest header: $($lines[0])" }
           $entries = @($lines | Select-Object -Skip 1 | Where-Object { $_ })
-          # Renamed engine files (ScrcpyDeck.csproj CopyEngineToBuild); DLLs keep their names.
-          $renamed = @{ 'engine/PhoneLink.Engine.exe' = 'scrcpy.exe'; 'engine/PhoneLink.Bridge.exe' = 'adb.exe'; 'engine/core.dat' = 'scrcpy-server' }
+          # Engine files ship under their upstream names (ScrcpyDeck.csproj CopyEngineToBuild
+          # copies them into engine\ without renaming), so engine/<name> is checked against <name>.
           $failed = 0
           $listed = @()
           foreach ($line in $entries) {
             if ($line -notmatch '^([0-9a-f]{64}) (engine/.+)$') { Write-Host "MALFORMED manifest line: $line"; $failed++; continue }
             $hash = $Matches[1]; $path = $Matches[2]; $listed += $path
-            $name = if ($renamed.ContainsKey($path)) { $renamed[$path] } else { $path.Substring('engine/'.Length) }
+            $name = $path.Substring('engine/'.Length)
             $file = Join-Path $src $name
             if (-not (Test-Path $file)) { Write-Host "MISSING  $name (for $path)"; $failed++; continue }
             $actual = (Get-FileHash -Algorithm SHA256 $file).Hash.ToLowerInvariant()
@@ -100,6 +100,83 @@ jobs:
       # it fails unless every engine file matches Resources/engine.manifest.
       - name: Publish (engine integrity gate)
         run: dotnet publish ScrcpyDeck.csproj -c Release -r win-x64 --self-contained true -p:PublishSingleFile=false
+
+      # ---- Installer: built, test-signed, scanned and clean-installed on this throwaway VM. ----
+      # Distribution stays blocked (Platform-Tools NOTICE, release.ps1 step 7b): the installer and
+      # the publish payload are NEVER uploaded as artifacts. The steps below use Windows
+      # PowerShell 5.1, the same host release.ps1 and the installer's SignTool hook use.
+
+      # The runner image preinstalls Inno Setup 6; refuse to build with anything that is not the
+      # genuine, validly signed compiler.
+      - name: Locate and verify Inno Setup
+        shell: powershell
+        run: |
+          $iscc = "${env:ProgramFiles(x86)}\Inno Setup 6\ISCC.exe"
+          if (-not (Test-Path $iscc)) { throw "Inno Setup 6 not found at $iscc" }
+          $sig = Get-AuthenticodeSignature $iscc
+          if ($sig.Status -ne 'Valid') { throw "ISCC.exe signature is $($sig.Status)" }
+          Write-Host "ISCC.exe signed by: $($sig.SignerCertificate.Subject)"
+          "ISCC=$iscc" | Out-File -FilePath $env:GITHUB_ENV -Encoding utf8 -Append
+
+      - name: Installer switch tests
+        shell: powershell
+        run: |
+          & .\installer\test-installer-switches.ps1 -Iscc $env:ISCC
+          if ($LASTEXITCODE -ne 0) { throw "installer switch tests failed ($LASTEXITCODE)" }
+          exit 0
+
+      # Self-signed, one-day, generated in memory; never added to any certificate store, so
+      # Windows never trusts it. It proves signing, timestamping and verification end to end
+      # without buying a certificate or using any secret.
+      - name: Create an ephemeral TEST signing certificate
+        shell: powershell
+        run: |
+          $cert = & .\Security\new-test-signing-cert.ps1 -OutDir (Join-Path $env:RUNNER_TEMP 'plp-test-sign') | ConvertFrom-Json
+          "PLP_SIGN_MODE=test" | Out-File -FilePath $env:GITHUB_ENV -Encoding utf8 -Append
+          "PLP_SIGN_PFX_PATH=$($cert.PfxPath)" | Out-File -FilePath $env:GITHUB_ENV -Encoding utf8 -Append
+          "PLP_TEST_SIGNER=$($cert.Thumbprint)" | Out-File -FilePath $env:GITHUB_ENV -Encoding utf8 -Append
+          Write-Host "Test certificate thumbprint: $($cert.Thumbprint)"
+
+      - name: Sign the app binaries (test certificate)
+        shell: powershell
+        run: |
+          $publish = 'bin\Release\net9.0-windows\win-x64\publish'
+          & .\Security\sign.ps1 -Files "$publish\PhoneLinkPro.exe;$publish\PhoneLinkPro.dll"
+          if ($LASTEXITCODE -ne 3) { throw "expected TEST-signed (exit 3), got $LASTEXITCODE" }
+          exit 0
+
+      - name: Build the installer (Setup and uninstaller signed by ISCC)
+        shell: powershell
+        run: |
+          & .\installer\build-installer.ps1 -Iscc $env:ISCC
+          if ($LASTEXITCODE -ne 0) { throw "installer build failed ($LASTEXITCODE)" }
+          & .\Security\sign.ps1 -Files 'dist\PhoneLinkPro-Setup.exe' -VerifyOnly
+          if ($LASTEXITCODE -ne 3) { throw "installer signature check failed ($LASTEXITCODE)" }
+          $sha = (Get-FileHash -Algorithm SHA256 'dist\PhoneLinkPro-Setup.exe').Hash.ToLowerInvariant()
+          "Installer (TEST-signed, not distributed): ``$sha``" | Out-File -FilePath $env:GITHUB_STEP_SUMMARY -Encoding utf8 -Append
+          exit 0
+
+      # The runner image deliberately weakens Defender (real-time off, drives excluded), so the
+      # scan updates definitions and runs report-only (-DisableRemediation), which Microsoft
+      # documents as ignoring exclusions. Local signatures only: no cloud/ML or SmartScreen.
+      - name: Scan with Microsoft Defender
+        shell: powershell
+        run: |
+          & .\Security\scan-with-defender.ps1 -Path 'dist\PhoneLinkPro-Setup.exe;bin\Release\net9.0-windows\win-x64\publish' -ReportOnly -UpdateSignatures
+          switch ($LASTEXITCODE) {
+            0 { exit 0 }
+            3 { Write-Host '::warning::Microsoft Defender is unavailable on this runner; scan skipped'; exit 0 }
+            default { throw "Defender scan failed or found a threat ($LASTEXITCODE)" }
+          }
+
+      - name: Clean install, upgrade and uninstall
+        shell: powershell
+        run: |
+          $props = Get-Content Directory.Build.props -Raw
+          if ($props -notmatch '<PlpProductVersion>([^<]+)</PlpProductVersion>') { throw 'PlpProductVersion not found' }
+          & .\installer\test-clean-install.ps1 -ExpectedVersion $Matches[1] -Signature test -SignerThumbprint $env:PLP_TEST_SIGNER -DefenderScan
+          if ($LASTEXITCODE -ne 0) { throw "clean-install test failed ($LASTEXITCODE)" }
+          exit 0
 
       - name: Upload test results
         if: always()

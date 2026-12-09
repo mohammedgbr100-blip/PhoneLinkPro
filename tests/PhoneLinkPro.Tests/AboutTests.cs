@@ -301,7 +301,7 @@ public sealed class AboutTests : IDisposable
     public void Build_NeverContainsAUserProfilePathSerialOrIpAddress()
     {
         SupportSummary.IntegrityProvider = () => null;
-        SupportSummary.MissingEngineFilesProvider = () => new[] { "PhoneLink.Engine.exe" };
+        SupportSummary.MissingEngineFilesProvider = () => new[] { "scrcpy.exe" };
         SupportSummary.OsDescriptionProvider = () => "Microsoft Windows 10.0.26200";
 
         var text = SupportSummary.Build();
@@ -364,7 +364,7 @@ public sealed class AboutTests : IDisposable
         var valid = new EngineIntegrityResult(EngineIntegrityStatus.Valid, null, null, 1, TimeSpan.Zero);
         Assert.Contains("تم التحقق", SupportSummary.IntegrityStateLabel(valid));
 
-        var failed = new EngineIntegrityResult(EngineIntegrityStatus.HashMismatch, "engine/core.dat", null, 1, TimeSpan.Zero);
+        var failed = new EngineIntegrityResult(EngineIntegrityStatus.HashMismatch, "engine/scrcpy-server", null, 1, TimeSpan.Zero);
         Assert.Contains("فشل", SupportSummary.IntegrityStateLabel(failed));
     }
 

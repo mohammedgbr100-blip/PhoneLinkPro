@@ -24,6 +24,7 @@
 #define MyAppName "PhoneLink Pro"
 #define MyAppPublisher "ENG. Mohammed Sattar"
 #define MyAppExeName "PhoneLinkPro.exe"
+#define MyAppUrl "https://github.com/mohammedgbr100-blip/PhoneLinkPro"
 #define PublishDir "..\bin\Release\net9.0-windows\win-x64\publish"
 #define PublishedExe PublishDir + "\" + MyAppExeName
 
@@ -43,8 +44,15 @@ AppName={#MyAppName}
 AppVersion={#MyAppVersion}
 AppVerName={#MyAppName} {#MyAppVersion}
 AppPublisher={#MyAppPublisher}
+AppPublisherURL={#MyAppUrl}
+AppSupportURL={#MyAppUrl}/issues
+AppUpdatesURL={#MyAppUrl}/releases
 AppCopyright=© 2026 ENG. Mohammed Sattar. Includes third-party open-source components — see THIRD-PARTY-NOTICES.txt
 VersionInfoVersion={#MyAppVersion4}
+VersionInfoDescription={#MyAppName} Setup
+VersionInfoProductName={#MyAppName}
+VersionInfoProductVersion={#MyAppVersion4}
+VersionInfoCompany={#MyAppPublisher}
 DefaultDirName={autopf}\PhoneLink Pro
 DefaultGroupName=PhoneLink Pro
 DisableProgramGroupPage=yes
@@ -72,12 +80,29 @@ SetupMutex=PhoneLinkProSetup.SingleInstance
 ; failing; never auto-restart the app half-installed.
 CloseApplications=yes
 RestartApplications=no
+#ifdef PlpSign
+; Authenticode (SEC-02): build-installer.ps1 defines PlpSign and the "plpsign" tool
+; (Security\sign.ps1 -AsInnoSignTool) only when a signing identity is configured. ISCC then
+; signs the uninstaller stub before embedding it and the finished Setup executable, each with
+; SHA-256 and an RFC 3161 timestamp. Without PlpSign the build is plainly UNSIGNED.
+SignTool=plpsign
+SignedUninstaller=yes
+#endif
 
 [Languages]
 Name: "en"; MessagesFile: "compiler:Default.isl"
 
 [Tasks]
 Name: "desktopicon"; Description: "Create a desktop shortcut"; GroupDescription: "Shortcuts:"
+
+[InstallDelete]
+; Up to v1.2.0 the third-party engine files were shipped under renamed copies. From v1.2.1 they
+; keep their upstream names (scrcpy.exe, adb.exe, scrcpy-server), so an upgrade removes the old
+; copies first. PrepareToInstall has already run --prepare-update, which stops a bundled ADB
+; server only when it is provably ours, so these files are normally not in use here.
+Type: files; Name: "{app}\engine\PhoneLink.Engine.exe"
+Type: files; Name: "{app}\engine\PhoneLink.Bridge.exe"
+Type: files; Name: "{app}\engine\core.dat"
 
 [Files]
 ; restartreplace: if a legacy (pre-1.2.0) bundled bridge still holds an engine file, the
@@ -165,10 +190,13 @@ begin
   begin
     if not DowngradeAllowed() then
     begin
-      MsgBox('A newer version of PhoneLink Pro (' + Existing + ') is already installed.' + #13#10 +
+      { SuppressibleMsgBox: a silent install (/SUPPRESSMSGBOXES) logs and refuses instead of
+        waiting forever on a dialog nobody can see. }
+      Log('Refusing to downgrade ' + Existing + ' to {#MyAppVersion} (no /ALLOWDOWNGRADE=1)');
+      SuppressibleMsgBox('A newer version of PhoneLink Pro (' + Existing + ') is already installed.' + #13#10 +
              'Downgrading to {#MyAppVersion} is not supported.' + #13#10#13#10 +
              'To force a downgrade, re-run Setup with /ALLOWDOWNGRADE=1.',
-             mbError, MB_OK);
+             mbError, MB_OK, IDOK);
       Result := False;
     end;
   end;
@@ -205,10 +233,10 @@ begin
     if (ResultCode = 10) or (ResultCode = 11) then
       { A foreign/ambiguous ADB server (e.g. Android Studio) is running. It does not lock
         PhoneLink Pro files, so we proceed — but we explain rather than kill anything. }
-      MsgBox('Another ADB server (for example Android Studio) is running on this PC.' + #13#10 +
+      SuppressibleMsgBox('Another ADB server (for example Android Studio) is running on this PC.' + #13#10 +
              'PhoneLink Pro will not touch it. If Setup later reports a locked file,' + #13#10 +
              'close the other Android tool and retry, or restart Windows.',
-             mbInformation, MB_OK);
+             mbInformation, MB_OK, IDOK);
   end
   else
     Log(Context + ': --prepare-update could not be started (code ' + IntToStr(ResultCode) + ')');

@@ -99,6 +99,9 @@ public static class AdbServerOwnership
             try { name = p.ProcessName; }
             catch { continue; }
 
+            // "PhoneLink.Bridge" is the renamed adb that v1.2.0 and earlier shipped. A server
+            // such an install left running is still a candidate, so it makes the decision MORE
+            // conservative (NotOurs/Ambiguous), never a reason to stop anything.
             var isCandidate = name.Equals("adb", StringComparison.OrdinalIgnoreCase)
                               || name.Equals("PhoneLink.Bridge", StringComparison.OrdinalIgnoreCase);
             if (!isCandidate) { try { p.Dispose(); } catch { } continue; }

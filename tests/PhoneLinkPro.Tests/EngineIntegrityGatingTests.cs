@@ -235,7 +235,7 @@ public sealed class EngineIntegrityGatingTests : IDisposable
         var a2 = EngineIntegrityMessages.NotificationKey(
             TamperedResult with { Duration = TimeSpan.FromSeconds(9) });
         var differentFile = EngineIntegrityMessages.NotificationKey(
-            TamperedResult with { AffectedPath = "engine/core.dat" });
+            TamperedResult with { AffectedPath = "engine/scrcpy-server" });
         var differentStatus = EngineIntegrityMessages.NotificationKey(
             TamperedResult with { Status = EngineIntegrityStatus.MissingFile });
 

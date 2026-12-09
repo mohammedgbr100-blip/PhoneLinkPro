@@ -46,7 +46,7 @@ public sealed class EngineIntegrityVerifierTests : IDisposable
     {
         foreach (var name in new[]
                  {
-                     "PhoneLink.Engine.exe", "PhoneLink.Bridge.exe", "core.dat",
+                     "scrcpy.exe", "adb.exe", "scrcpy-server",
                      "AdbWinApi.dll", "AdbWinUsbApi.dll", "SDL2.dll", "libusb-1.0.dll",
                      "avcodec-61.dll", "avformat-61.dll", "avutil-59.dll", "swresample-5.dll",
                  })
@@ -107,7 +107,7 @@ public sealed class EngineIntegrityVerifierTests : IDisposable
     public async Task ModifiedFile_ReportsHashMismatch()
     {
         SetUpValidEngine();
-        var target = Path.Combine(_engineDir, "core.dat");
+        var target = Path.Combine(_engineDir, "scrcpy-server");
         var bytes = File.ReadAllBytes(target);
         bytes[0] ^= 0xFF;
         File.WriteAllBytes(target, bytes);
@@ -115,7 +115,7 @@ public sealed class EngineIntegrityVerifierTests : IDisposable
         var result = await EngineIntegrityVerifier.VerifyAsync();
 
         Assert.Equal(EngineIntegrityStatus.HashMismatch, result.Status);
-        Assert.Equal("engine/core.dat", result.AffectedPath);
+        Assert.Equal("engine/scrcpy-server", result.AffectedPath);
     }
 
     [Fact] // truncation to zero bytes is a mismatch like any other content change
@@ -133,7 +133,7 @@ public sealed class EngineIntegrityVerifierTests : IDisposable
     [Fact] // a legitimately empty expected file verifies fine
     public async Task ZeroByteFileMatchingItsManifest_IsValid()
     {
-        SetUpValidEngine(("core.dat", Array.Empty<byte>()));
+        SetUpValidEngine(("scrcpy-server", Array.Empty<byte>()));
 
         var result = await EngineIntegrityVerifier.VerifyAsync();
 
@@ -246,7 +246,7 @@ public sealed class EngineIntegrityVerifierTests : IDisposable
     public async Task FailureIsCached_UntilRetry()
     {
         SetUpValidEngine();
-        File.Delete(Path.Combine(_engineDir, "core.dat"));
+        File.Delete(Path.Combine(_engineDir, "scrcpy-server"));
 
         var failed = await EngineIntegrityVerifier.VerifyAsync();
         var again = await EngineIntegrityVerifier.VerifyAsync();
@@ -260,7 +260,7 @@ public sealed class EngineIntegrityVerifierTests : IDisposable
     public async Task RetryAfterRepair_ReturnsValid()
     {
         SetUpValidEngine();
-        var target = Path.Combine(_engineDir, "core.dat");
+        var target = Path.Combine(_engineDir, "scrcpy-server");
         var original = File.ReadAllBytes(target);
         File.WriteAllBytes(target, new byte[] { 1, 2, 3 });
 
@@ -282,7 +282,7 @@ public sealed class EngineIntegrityVerifierTests : IDisposable
         // A few MB per file so the run takes long enough for genuine overlap.
         var payload = new byte[4 * 1024 * 1024];
         Random.Shared.NextBytes(payload);
-        SetUpValidEngine(("SDL2.dll", payload), ("core.dat", payload));
+        SetUpValidEngine(("SDL2.dll", payload), ("scrcpy-server", payload));
 
         var tasks = Enumerable.Range(0, 16)
             .Select(_ => Task.Run(() => EngineIntegrityVerifier.VerifyAsync()))
@@ -297,7 +297,7 @@ public sealed class EngineIntegrityVerifierTests : IDisposable
     public async Task LargeFile_IsVerifiedByStreaming()
     {
         var large = new byte[64 * 1024 * 1024];   // 64 MB — far larger than any hash buffer
-        SetUpValidEngine(("core.dat", large));
+        SetUpValidEngine(("scrcpy-server", large));
 
         var result = await EngineIntegrityVerifier.VerifyAsync();
 
@@ -328,7 +328,7 @@ public sealed class EngineIntegrityVerifierTests : IDisposable
     public async Task Log_DoesNotRepeatIdenticalOutcomes()
     {
         SetUpValidEngine();
-        File.Delete(Path.Combine(_engineDir, "core.dat"));
+        File.Delete(Path.Combine(_engineDir, "scrcpy-server"));
 
         await EngineIntegrityVerifier.VerifyAsync();
         await EngineIntegrityVerifier.VerifyAsync();

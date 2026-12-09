@@ -231,7 +231,7 @@ internal static class AboutSnapshotToolMode
     private static async Task<bool> CaptureAsync(Scenario scenario)
     {
         if (scenario.ToolsUnavailable)
-            ToolLocator.MissingFilesOverrideForTests = new[] { "PhoneLink.Engine.exe", "core.dat" };
+            ToolLocator.MissingFilesOverrideForTests = new[] { "scrcpy.exe", "scrcpy-server" };
 
         if (scenario.IntegrityFailed)
         {

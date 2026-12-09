@@ -24,8 +24,8 @@
    زمني). يُضمَّن **داخل** `PhoneLinkPro.dll` كمورد (LogicalName:
    `PhoneLinkPro.engine.manifest`) — بيانات موثوقة للقراءة فقط، وليس ملفاً خارجياً بجوار
    ملفات المحرّك يمكن تعديله معها.
-2. **التغطية:** الملفات المطلوبة فعلاً لتشغيل المحرّك: `PhoneLink.Engine.exe`،
-   `PhoneLink.Bridge.exe`، `core.dat`، وكل DLL في جذر `engine\`
+2. **التغطية:** الملفات المطلوبة فعلاً لتشغيل المحرّك بأسمائها الأصلية: `scrcpy.exe`،
+   `adb.exe`، `scrcpy-server`، وكل DLL في جذر `engine\`
    (SDL2، libusb، AdbWinApi/AdbWinUsbApi، عائلات avcodec/avformat/avutil/swresample).
    لا يشمل البيان ملفات المستخدم أو السجلات أو الإعدادات أو التسجيلات أو ملفات التراخيص —
    تعديل إشعار نصي يجب ألّا يمنع إقلاع البرنامج. (`Assets\app.png` اختياري وقت التشغيل

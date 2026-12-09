@@ -242,7 +242,7 @@ internal static class SettingsSnapshotToolMode
             AppSettings.TrySaveDefaultTransferDestination(persisted);
 
         if (scenario.ToolsUnavailable)
-            ToolLocator.MissingFilesOverrideForTests = new[] { "PhoneLink.Engine.exe", "core.dat" };
+            ToolLocator.MissingFilesOverrideForTests = new[] { "scrcpy.exe", "scrcpy-server" };
 
         if (scenario.IntegrityFailed)
         {

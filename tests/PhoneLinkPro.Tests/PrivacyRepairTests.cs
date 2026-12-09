@@ -224,7 +224,7 @@ public sealed class PrivacyRepairTests : IDisposable
     public void PersistedLog_NeverStoresARawSerialProfilePathOrRemotePath()
     {
         var localPath = RealProfilePath("Documents", "quarterly-report.pdf");
-        var command = new ProcessCommand("PhoneLink.Bridge.exe",
+        var command = new ProcessCommand("adb.exe",
             ["-s", RawSerial, "pull", RawRemotePath, localPath]);
 
         Log.Warn($"Cancelled: {command.LogText}");   // exactly ProcessRunner's cancellation shape
@@ -276,7 +276,7 @@ public sealed class PrivacyRepairTests : IDisposable
     public async Task ConcurrentLogging_NeverLeaksRawValues()
     {
         await Task.WhenAll(Enumerable.Range(0, 40).Select(i => Task.Run(() =>
-            Log.Warn($"Cancelled: PhoneLink.Bridge.exe -s {RawSerial} pull {RawRemotePath} #{i}"))));
+            Log.Warn($"Cancelled: adb.exe -s {RawSerial} pull {RawRemotePath} #{i}"))));
 
         var persisted = ReadPersistedLog();
 
@@ -332,7 +332,7 @@ public sealed class PrivacyRepairTests : IDisposable
     [Fact] // [REGRESSION] a file name with spaces must not leak through the argument rendering
     public void PersistedLog_NeverStoresAPathWhoseFileNameContainsSpaces()
     {
-        var command = new ProcessCommand("PhoneLink.Bridge.exe",
+        var command = new ProcessCommand("adb.exe",
             ["-s", RawSerial, "pull", SpacedRemotePath, SpacedLocalPath]);
 
         Log.Warn($"Cancelled: {command.LogText}");
@@ -351,7 +351,7 @@ public sealed class PrivacyRepairTests : IDisposable
     [InlineData(@"\\NAS01\private$\payroll.xlsx", "payroll")]
     public void PersistedLog_MasksNonProfileAndUncPaths(string path, string secret)
     {
-        Log.Warn($"Run failed: PhoneLink.Bridge.exe push {LogSanitizer.MaskPathToken(path)}");
+        Log.Warn($"Run failed: adb.exe push {LogSanitizer.MaskPathToken(path)}");
 
         var persisted = ReadPersistedLog();
 
@@ -375,7 +375,7 @@ public sealed class PrivacyRepairTests : IDisposable
     [Fact] // the argument list is masked where it is still STRUCTURED, before any join
     public void ProcessCommandLogText_MasksPathArgumentsIndividually()
     {
-        var command = new ProcessCommand("PhoneLink.Bridge.exe",
+        var command = new ProcessCommand("adb.exe",
             ["-s", RawSerial, "pull", SpacedRemotePath, UncPath]);
 
         var text = command.LogText;

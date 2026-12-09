@@ -22,8 +22,8 @@ internal sealed record EngineManifestGenerationResult(
 /// <summary>
 /// Builds the engine integrity manifest from an engine directory (SEC-01).
 ///
-/// <para><b>Coverage.</b> Exactly the files the bundled engine needs to run: the renamed
-/// engine/bridge executables, the device-side server payload, and every top-level DLL —
+/// <para><b>Coverage.</b> Exactly the files the bundled engine needs to run: the engine/bridge
+/// executables (upstream names), the device-side server payload, and every top-level DLL —
 /// which mirrors what the MSBuild copy targets place into <c>engine\</c>. Nothing else is
 /// included, so logs, settings, recordings, notices or stray files can never block startup.
 /// (<c>Assets\app.png</c> is deliberately NOT covered: the mirror-window icon is optional at
@@ -37,12 +37,12 @@ internal sealed record EngineManifestGenerationResult(
 /// </summary>
 internal static class EngineManifestGenerator
 {
-    /// <summary>The renamed engine files a bundle can never run without.</summary>
+    /// <summary>The engine files a bundle can never run without, under their upstream names.</summary>
     internal static readonly string[] CoreFiles =
     {
-        "PhoneLink.Engine.exe",   // mirroring engine
-        "PhoneLink.Bridge.exe",   // device bridge
-        "core.dat",               // device-side server payload
+        "scrcpy.exe",             // mirroring engine
+        "adb.exe",                // device bridge
+        "scrcpy-server",          // device-side server payload
     };
 
     /// <summary>DLLs required by the bridge and the engine, matched by exact name.</summary>

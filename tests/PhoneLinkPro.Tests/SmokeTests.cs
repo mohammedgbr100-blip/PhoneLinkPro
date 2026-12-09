@@ -14,12 +14,12 @@ namespace PhoneLinkPro.Tests;
 [Collection(GlobalStateCollection.Name)]
 public class SmokeTests
 {
-    [Fact] // [REGRESSION] — engine binaries are looked up under engine\ with neutral names
+    [Fact] // [REGRESSION] — engine binaries are looked up under engine\ with their upstream names
     public void ToolLocator_ResolvesEngineFilesUnderTheEngineFolder()
     {
-        Assert.EndsWith(Path.Combine("engine", "PhoneLink.Bridge.exe"), ToolLocator.AdbPath);
-        Assert.EndsWith(Path.Combine("engine", "PhoneLink.Engine.exe"), ToolLocator.ScrcpyPath);
-        Assert.EndsWith(Path.Combine("engine", "core.dat"), ToolLocator.ServerPath);
+        Assert.EndsWith(Path.Combine("engine", "adb.exe"), ToolLocator.AdbPath);
+        Assert.EndsWith(Path.Combine("engine", "scrcpy.exe"), ToolLocator.ScrcpyPath);
+        Assert.EndsWith(Path.Combine("engine", "scrcpy-server"), ToolLocator.ServerPath);
     }
 
     [Fact] // [REGRESSION] — paths are absolute and rooted at the app base directory
