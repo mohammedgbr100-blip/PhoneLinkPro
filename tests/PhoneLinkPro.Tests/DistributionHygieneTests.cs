@@ -47,6 +47,26 @@ public sealed class DistributionHygieneTests
         Assert.Contains("SuppressibleMsgBox(", TestPaths.ReadRepoFile("installer", "PhoneLinkPro.iss"));
     }
 
+    // Inno Setup 6.7 (the GitHub runner image) writes the uninstaller's messages to unins000.msg next
+    // to unins000.exe/.dat; 6.4 does not. All are Setup's own files, removed again by the uninstaller.
+    [Theory]
+    [InlineData("unins000.exe", true)]
+    [InlineData("unins000.dat", true)]
+    [InlineData("unins000.msg", true)]
+    [InlineData("UNINS001.MSG", true)]
+    [InlineData("unins000.dll", false)]
+    [InlineData(@"engine\unins000.msg", false)]
+    [InlineData("unins.msg", false)]
+    public void CleanInstallTest_AcceptsExactlyTheUninstallerFilesInnoSetupWrites(string relativePath, bool accepted)
+    {
+        var script = TestPaths.ReadRepoFile("installer", "test-clean-install.ps1");
+        var pattern = Regex.Match(script, @"-notmatch '(\^unins[^']+)'").Groups[1].Value;
+        Assert.NotEqual("", pattern);
+
+        // PowerShell's -match is case-insensitive
+        Assert.Equal(accepted, Regex.IsMatch(relativePath, pattern, RegexOptions.IgnoreCase));
+    }
+
     [Fact] // obfuscators and packers are classic false-positive (and evasion) signals: never used
     public void Build_UsesNoObfuscatorOrPacker()
     {

@@ -160,8 +160,9 @@ function Test-Payload([string]$app, [string]$when) {
 
     $known = @{}
     foreach ($f in $publishFiles) { $known[$f.FullName.Substring($PublishDir.Length).TrimStart('\').ToLowerInvariant()] = $true }
+    # Setup's own uninstaller files: unins000.exe/.dat, plus unins000.msg from Inno Setup 6.7 on.
     $extra = @(Get-ChildItem -LiteralPath $app -Recurse -File | ForEach-Object { $_.FullName.Substring($app.Length).TrimStart('\') } |
-        Where-Object { -not $known.ContainsKey($_.ToLowerInvariant()) -and $_ -notmatch '^unins\d{3}\.(exe|dat)$' -and $_ -notmatch '^Licenses\\[^\\]+\.txt$' -and $_ -ne 'THIRD-PARTY-NOTICES.txt' })
+        Where-Object { -not $known.ContainsKey($_.ToLowerInvariant()) -and $_ -notmatch '^unins\d{3}\.(exe|dat|msg)$' -and $_ -notmatch '^Licenses\\[^\\]+\.txt$' -and $_ -ne 'THIRD-PARTY-NOTICES.txt' })
     foreach ($e in $extra) { Write-Host "        unexpected $e" }
     Check ($extra.Count -eq 0) "${when}: no unexpected files in the install folder"
 
