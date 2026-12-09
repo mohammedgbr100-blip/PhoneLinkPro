@@ -158,7 +158,7 @@ public sealed class SigningPipelineTests : IDisposable
         Assert.True(installer > signBinaries, "binaries must be signed before the installer packages them");
         Assert.True(verify > installer, "the installer's signature must be verified after it is built");
         Assert.Contains("installer\\build-installer.ps1", script);
-        Assert.Contains("-TESTSIGNED", script);
+        Assert.Contains("-TESTSIGNED", TestPaths.ReadRepoFile("ReleasePolicy.ps1")); // naming rules live in the policy
     }
 
     // ---------------------------------------------------------------- helpers

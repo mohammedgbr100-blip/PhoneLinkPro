@@ -1,3 +1,7 @@
 # The engine integrity manifest is byte-exact (LF, UTF-8 no BOM): the embedded copy must
 # hash-match what the generator writes on every machine, so git must never rewrite it.
 Resources/engine.manifest -text
+
+# Google's Platform-Tools NOTICE is shipped byte-for-byte as downloaded (LF); ReleasePolicy.ps1
+# pins its SHA-256, so git must never convert its line endings.
+Licenses/platform-tools-NOTICE.txt -text
