@@ -21,7 +21,7 @@ namespace ScrcpyDeck.Services;
 /// binaries (CopyEngineToBuild copies them there for every build), so unlike the xUnit test
 /// host — where no engine folder exists and ToolLocator.AdbAvailable is naturally false —
 /// PLP_SELFTEST running from that same output would otherwise start a real
-/// PhoneLink.Bridge.exe. Only the device query is skipped; the subscribe/unsubscribe wiring
+/// adb.exe. Only the device query is skipped; the subscribe/unsubscribe wiring
 /// itself runs exactly as in production.
 /// </para>
 ///

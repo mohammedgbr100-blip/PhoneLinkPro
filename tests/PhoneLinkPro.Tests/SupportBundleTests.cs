@@ -44,7 +44,7 @@ public sealed class SupportBundleTests : IDisposable
             EngineIntegrityStatus.Valid, null, null, 11, TimeSpan.FromMilliseconds(40));
         SupportBundle.ManifestProvider = () =>
             "PLP-ENGINE-MANIFEST 1\n" +
-            new string('a', 64) + " engine/PhoneLink.Engine.exe\n" +
+            new string('a', 64) + " engine/scrcpy.exe\n" +
             new string('b', 64) + " engine/SDL2.dll\n";
         SupportBundle.SettingsProvider = () => (true, true);
     }
@@ -113,7 +113,7 @@ public sealed class SupportBundleTests : IDisposable
         Assert.Contains("2026-07-25 10:00:00Z", text);
         Assert.Contains("Engine manifest:     v1 (2 expected files)", text);
         Assert.Contains("Engine integrity:    Valid", text);
-        Assert.Contains("PhoneLink.Engine.exe", text);
+        Assert.Contains("scrcpy.exe", text);
         Assert.Contains("SDL2.dll", text);
         Assert.Contains("state=device", text);
         Assert.Contains("Consent accepted:    True", text);

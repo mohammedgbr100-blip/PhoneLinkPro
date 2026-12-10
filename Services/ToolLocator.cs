@@ -2,12 +2,14 @@ using System.IO;
 
 namespace ScrcpyDeck.Services;
 
-/// <summary>Locates the bundled engine binaries (identity-neutral names in the "engine" folder).</summary>
+/// <summary>Locates the bundled third-party engine binaries in the "engine" folder. They keep
+/// their upstream names (scrcpy.exe, adb.exe, scrcpy-server) so users and security tools can
+/// recognise exactly what is running; see Security\DISTRIBUTION-SECURITY.md.</summary>
 public static class ToolLocator
 {
-    private const string EngineExe = "PhoneLink.Engine.exe"; // (mirroring engine)
-    private const string BridgeExe = "PhoneLink.Bridge.exe"; // (device bridge)
-    private const string ServerDat = "core.dat";             // (device-side server payload)
+    private const string EngineExe = "scrcpy.exe";    // mirroring engine (Genymobile scrcpy)
+    private const string BridgeExe = "adb.exe";       // device bridge (Android SDK Platform-Tools)
+    private const string ServerDat = "scrcpy-server"; // device-side server payload (scrcpy)
 
     private static string? _bridge;
     private static string? _engine;

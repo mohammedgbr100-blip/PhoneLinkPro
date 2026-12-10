@@ -68,23 +68,22 @@
     </Content>
   </ItemGroup>
 
-  <!-- Engine binaries (identity hidden: renamed, placed in an "engine" folder) -->
+  <!-- Third-party engine binaries, copied byte-for-byte from the official scrcpy release into
+       an "engine" folder under their UPSTREAM names. Nothing is renamed, repacked or modified:
+       hiding a known tool's identity is a masquerading pattern that antivirus heuristics flag,
+       and users must be able to recognise what runs on their PC (Security\DISTRIBUTION-SECURITY.md).
+       A DestinationFolder copy cannot rename; UpstreamEngineIdentityTests keeps it that way. -->
   <ItemGroup>
-    <EngineDll Include="..\scrcpy\*.dll" />
+    <EngineFile Include="..\scrcpy\scrcpy.exe;..\scrcpy\adb.exe;..\scrcpy\scrcpy-server" />
+    <EngineFile Include="..\scrcpy\*.dll" />
   </ItemGroup>
 
   <Target Name="CopyEngineToBuild" AfterTargets="Build">
-    <Copy SourceFiles="..\scrcpy\scrcpy.exe"    DestinationFiles="$(OutDir)engine\PhoneLink.Engine.exe" SkipUnchangedFiles="true" />
-    <Copy SourceFiles="..\scrcpy\adb.exe"       DestinationFiles="$(OutDir)engine\PhoneLink.Bridge.exe" SkipUnchangedFiles="true" />
-    <Copy SourceFiles="..\scrcpy\scrcpy-server" DestinationFiles="$(OutDir)engine\core.dat"             SkipUnchangedFiles="true" />
-    <Copy SourceFiles="@(EngineDll)"            DestinationFolder="$(OutDir)engine"                     SkipUnchangedFiles="true" />
+    <Copy SourceFiles="@(EngineFile)" DestinationFolder="$(OutDir)engine" SkipUnchangedFiles="true" />
   </Target>
 
   <Target Name="CopyEngineToPublish" AfterTargets="Publish">
-    <Copy SourceFiles="..\scrcpy\scrcpy.exe"    DestinationFiles="$(PublishDir)engine\PhoneLink.Engine.exe" SkipUnchangedFiles="true" />
-    <Copy SourceFiles="..\scrcpy\adb.exe"       DestinationFiles="$(PublishDir)engine\PhoneLink.Bridge.exe" SkipUnchangedFiles="true" />
-    <Copy SourceFiles="..\scrcpy\scrcpy-server" DestinationFiles="$(PublishDir)engine\core.dat"             SkipUnchangedFiles="true" />
-    <Copy SourceFiles="@(EngineDll)"            DestinationFolder="$(PublishDir)engine"                     SkipUnchangedFiles="true" />
+    <Copy SourceFiles="@(EngineFile)" DestinationFolder="$(PublishDir)engine" SkipUnchangedFiles="true" />
   </Target>
 
   <!-- SEC-01 publish gate: a Release publish FAILS when a mandatory engine file is missing

@@ -60,7 +60,7 @@ public partial class DashboardView : UserControl, IRefreshable
     /// Loaded still subscribes exactly as in production, but skips the device refresh. This
     /// build's own output directory carries the real engine binaries (CopyEngineToBuild), so
     /// unlike the xUnit test host — where no engine folder exists and ToolLocator.AdbAvailable
-    /// is naturally false — PLP_SELFTEST would otherwise start a real PhoneLink.Bridge.exe.
+    /// is naturally false — PLP_SELFTEST would otherwise start a real adb.exe.
     /// Never set outside PLP_SELFTEST.
     /// </summary>
     internal static bool SuppressRefreshForHarness;

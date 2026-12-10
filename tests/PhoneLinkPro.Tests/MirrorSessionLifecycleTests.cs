@@ -327,7 +327,7 @@ public sealed class MirrorSessionLifecycleTests : IDisposable
     [Fact] // SCR-01 — missing engine files block the launch with a friendly message
     public void MissingEngineFiles_RejectTheLaunch()
     {
-        ScrcpyService.EngineFileCheck = () => new[] { "PhoneLink.Engine.exe" };
+        ScrcpyService.EngineFileCheck = () => new[] { "scrcpy.exe" };
         var launcher = new FakeLauncher(_ => new FakeProcessHandle());
         ScrcpyService.Launcher = launcher;
 
@@ -341,7 +341,7 @@ public sealed class MirrorSessionLifecycleTests : IDisposable
     [Fact] // SCR-01 — a missing dependency (not just the exe) also blocks
     public void MissingEngineDependency_RejectsTheLaunch()
     {
-        ScrcpyService.EngineFileCheck = () => new[] { "core.dat" };
+        ScrcpyService.EngineFileCheck = () => new[] { "scrcpy-server" };
         ScrcpyService.Launcher = new FakeLauncher(_ => new FakeProcessHandle());
 
         Assert.Equal(MirrorLaunchStatus.EngineMissing, ScrcpyService.Launch(Opts(SerialA)).Status);

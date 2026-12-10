@@ -65,9 +65,9 @@ public sealed class CiWorkflowTests
         var build = workflow.IndexOf("name: Build (Release, warnings as errors)", StringComparison.Ordinal);
         Assert.True(verify >= 0, "the engine-file verification step is missing");
         Assert.True(build > verify, "engine files must be verified before the build copies them");
-        Assert.Contains("'engine/PhoneLink.Engine.exe' = 'scrcpy.exe'", workflow);
-        Assert.Contains("'engine/PhoneLink.Bridge.exe' = 'adb.exe'", workflow);
-        Assert.Contains("'engine/core.dat' = 'scrcpy-server'", workflow);
+        // Engine files ship under their upstream names: engine/<name> is checked against <name>.
+        Assert.DoesNotContain("$renamed", workflow);
+        Assert.Contains("$name = $path.Substring('engine/'.Length)", workflow);
         Assert.Contains("UNLISTED", workflow); // a DLL the build would copy but the manifest lacks
         Assert.Contains("throw \"$failed engine file(s) failed verification\"", workflow);
     }
@@ -79,6 +79,54 @@ public sealed class CiWorkflowTests
         Assert.NotEmpty(uses);
         foreach (Match u in uses)
             Assert.Matches(@"^[\w.-]+/[\w.-]+@[0-9a-f]{40}$", u.Groups[1].Value);
+    }
+
+    [Fact] // v1.2.1 audit: every run builds the real installer, signs it end to end with a throwaway
+           // test certificate, scans it with Defender and installs/upgrades/uninstalls it on the
+           // fresh runner VM — in that order, after the integrity-gated publish
+    public void Workflow_SignsScansAndCleanInstallsTheInstaller()
+    {
+        var workflow = Workflow();
+        var order = new[]
+        {
+            "name: Publish (engine integrity gate)",
+            "name: Locate and verify Inno Setup",
+            "name: Installer switch tests",
+            "name: Create an ephemeral TEST signing certificate",
+            "name: Sign the app binaries (test certificate)",
+            "name: Build the installer (Setup and uninstaller signed by ISCC)",
+            "name: Scan with Microsoft Defender",
+            "name: Clean install, upgrade and uninstall",
+        };
+        var positions = order.Select(step => workflow.IndexOf(step, StringComparison.Ordinal)).ToArray();
+        for (var i = 0; i < order.Length; i++)
+        {
+            Assert.True(positions[i] >= 0, $"missing step: {order[i]}");
+            if (i > 0) Assert.True(positions[i] > positions[i - 1], $"out of order: {order[i]}");
+        }
+
+        Assert.Contains("Security\\new-test-signing-cert.ps1", workflow);
+        Assert.Contains("installer\\build-installer.ps1", workflow);
+        Assert.Contains("Security\\scan-with-defender.ps1", workflow);
+        Assert.Contains("installer\\test-clean-install.ps1", workflow);
+        Assert.Contains("-Signature test", workflow);
+        Assert.Contains("-DefenderScan", workflow);
+    }
+
+    [Fact] // the compiler that builds the installer must be the genuine, signed Inno Setup
+    public void Workflow_VerifiesTheInnoSetupCompilerSignature()
+    {
+        var workflow = Workflow();
+        var step = workflow.Substring(workflow.IndexOf("name: Locate and verify Inno Setup", StringComparison.Ordinal));
+        step = step.Substring(0, step.IndexOf("- name:", 10, StringComparison.Ordinal));
+        Assert.Contains("Get-AuthenticodeSignature", step);
+        Assert.Contains("-ne 'Valid'", step);
+    }
+
+    [Fact] // test signing needs no secret at all; real signing identities are never wired into CI here
+    public void Workflow_UsesNoSecrets()
+    {
+        Assert.DoesNotContain("secrets.", Workflow());
     }
 
     [Fact]

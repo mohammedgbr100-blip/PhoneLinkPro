@@ -114,7 +114,8 @@ public sealed class InstallerSwitchTests
     {
         var bat = TestPaths.ReadRepoFile("installer", "build-installer.bat");
         var gate = bat.IndexOf("test-installer-switches.ps1", StringComparison.Ordinal);
-        var compile = bat.IndexOf("%ISCC% PhoneLinkPro.iss", StringComparison.Ordinal);
+        // v1.2.1: compiling (and signing, when configured) is build-installer.ps1's job.
+        var compile = bat.IndexOf("build-installer.ps1", StringComparison.Ordinal);
         Assert.True(gate >= 0, "build-installer.bat does not run the switch gate");
         Assert.True(compile > gate, "the switch gate must run before the installer is compiled");
     }
@@ -124,7 +125,7 @@ public sealed class InstallerSwitchTests
     {
         var release = TestPaths.ReadRepoFile("release.ps1");
         var gate = release.IndexOf("installer\\test-installer-switches.ps1", StringComparison.Ordinal);
-        var compile = release.IndexOf("& $iscc 'installer\\PhoneLinkPro.iss'", StringComparison.Ordinal);
+        var compile = release.IndexOf("-File 'installer\\build-installer.ps1'", StringComparison.Ordinal);
         Assert.True(gate >= 0, "release.ps1 does not run the switch gate");
         Assert.True(compile > gate, "the switch gate must run before the installer is compiled");
         Assert.Matches(new Regex(@"test-installer-switches\.ps1[^\n]*\n[^\n]*\$LASTEXITCODE -ne 0"), release);

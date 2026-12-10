@@ -19,7 +19,7 @@ namespace ScrcpyDeck.Services;
 /// every scenario below is intercepted through <see cref="WirelessView.PairOverrideForTests"/> /
 /// <see cref="WirelessView.ConnectOverrideForTests"/> / <see cref="WirelessView.DiscoverDevicesOverrideForTests"/>
 /// — this build's own output directory carries the REAL engine binaries (unlike the xUnit test
-/// host), so an un-intercepted call here would start a real PhoneLink.Bridge.exe.
+/// host), so an un-intercepted call here would start a real adb.exe.
 /// </summary>
 internal static class WirelessSelfTest
 {

@@ -13,7 +13,7 @@ body:
     id: version
     attributes:
       label: PhoneLink Pro version / الإصدار
-      placeholder: "1.2.0"
+      placeholder: "1.2.1"
     validations:
       required: true
   - type: input

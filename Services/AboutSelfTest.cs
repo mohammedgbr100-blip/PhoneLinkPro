@@ -172,7 +172,7 @@ internal static class AboutSelfTest
                 Expect("E: tools-available state renders truthfully", w.ToolsStatusText.Text.Contains("متاحة"));
 
                 FreshDir("f");
-                ToolLocator.MissingFilesOverrideForTests = new[] { "PhoneLink.Engine.exe" };
+                ToolLocator.MissingFilesOverrideForTests = new[] { "scrcpy.exe" };
                 var w2 = Make();
                 Expect("F: tools-unavailable state renders truthfully", w2.ToolsStatusText.Text.Contains("غير مكتملة"));
                 ToolLocator.MissingFilesOverrideForTests = savedMissingFiles;

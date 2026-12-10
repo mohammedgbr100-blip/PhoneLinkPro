@@ -26,7 +26,8 @@ if errorlevel 1 (
 )
 
 echo Compiling installer...
-%ISCC% PhoneLinkPro.iss
+REM Signing, when PLP_SIGN_MODE is configured, is handled by build-installer.ps1 (see Security\SIGNING.md).
+powershell -NoProfile -ExecutionPolicy Bypass -File "%~dp0build-installer.ps1" -Iscc %ISCC%
 if errorlevel 1 (
     echo [!] Installer build failed.
     pause

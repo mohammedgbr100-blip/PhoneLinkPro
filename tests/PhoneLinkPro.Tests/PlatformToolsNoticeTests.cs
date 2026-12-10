@@ -21,12 +21,12 @@ public sealed class PlatformToolsNoticeTests
 
     // ---------------------------------------------------------------- release gate
 
-    [Fact]
+    [Fact] // the blocker and the decision are behaviour-tested in ReleasePolicyTests
     public void Release_IsNotPubliclyReleasableWithoutThePlatformToolsNotice()
     {
         var script = ReleaseScript();
-        Assert.Contains($"Test-Path '{NoticePath}'", script);
-        Assert.Contains("$releasable = $signed -and ($distributionBlockers.Count -eq 0)", script);
+        Assert.Contains($"Get-DistributionBlockers -NoticePath '{NoticePath}'", script);
+        Assert.Contains("-BlockerCount $distributionBlockers.Count", script);
         Assert.Contains("releasable            = $releasable", script);
         Assert.Contains("distributionBlockers  = $distributionBlockers", script);
         Assert.Contains("if (-not $releasable) {", script);
@@ -36,13 +36,13 @@ public sealed class PlatformToolsNoticeTests
            // release-looking file names (before this, only the -UNSIGNED suffix existed)
     public void Release_BlockedBuildsCarryABlockedSuffixEvenWhenSigned()
     {
+        var policy = TestPaths.ReadRepoFile("ReleasePolicy.ps1");
+        Assert.Contains("elseif (-not $releasable) { $suffix = '-BLOCKED' }", policy);
+
         var script = ReleaseScript();
-        var releasable = script.IndexOf("$releasable = $signed -and ($distributionBlockers.Count -eq 0)", StringComparison.Ordinal);
-        var suffix = script.IndexOf("elseif (-not $releasable) { $suffix = '-BLOCKED' }", StringComparison.Ordinal);
+        var suffix = script.IndexOf("$suffix = $decision.Suffix", StringComparison.Ordinal);
         var firstUse = script.IndexOf("PhoneLinkPro-Setup-v$version$suffix.exe", StringComparison.Ordinal);
-        Assert.True(releasable >= 0 && suffix > releasable, "the -BLOCKED suffix must be decided from $releasable");
-        Assert.True(firstUse > suffix, "the suffix must be decided before any artifact is named");
-        Assert.Contains("if (-not $signed) { $suffix = '-UNSIGNED' }", script);
+        Assert.True(suffix >= 0 && firstUse > suffix, "the suffix must be decided before any artifact is named");
     }
 
     [Fact] // the build never downloads anything: the fetch is a separate, deliberate step
@@ -67,7 +67,7 @@ public sealed class PlatformToolsNoticeTests
     }
 
     [Theory] // the NOTICE is only accepted from a package whose adb files ARE the shipped engine
-    [InlineData("engine/PhoneLink.Bridge.exe", "adb.exe")]
+    [InlineData("engine/adb.exe", "adb.exe")]
     [InlineData("engine/AdbWinApi.dll", "AdbWinApi.dll")]
     [InlineData("engine/AdbWinUsbApi.dll", "AdbWinUsbApi.dll")]
     public void FetchScript_ProvesThePackagedAdbFilesAreTheShippedEngine(string manifestPath, string packageFile)

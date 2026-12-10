@@ -9,7 +9,7 @@ namespace PhoneLinkPro.Tests;
 /// </summary>
 public class AdbServerOwnershipTests
 {
-    private const string OurBridge = @"C:\Program Files\PhoneLink Pro\engine\PhoneLink.Bridge.exe";
+    private const string OurBridge = @"C:\Program Files\PhoneLink Pro\engine\adb.exe";
     private const string StudioAdb = @"C:\Users\dev\AppData\Local\Android\Sdk\platform-tools\adb.exe";
 
     private static AdbServerProcess P(int id, string? path) => new(id, path);
@@ -27,7 +27,7 @@ public class AdbServerOwnershipTests
     [Fact] // path comparison is case-insensitive and normalizes separators
     public void OwnershipMatchIsCaseInsensitiveAndNormalized()
     {
-        var messy = @"C:\Program Files\PhoneLink Pro\engine\..\engine\PHONELINK.BRIDGE.EXE";
+        var messy = @"C:\Program Files\PhoneLink Pro\engine\..\engine\ADB.EXE";
 
         Assert.Equal(AdbOwnershipDecision.OwnedByUs,
             AdbServerOwnership.Decide(OurBridge, [P(100, messy)]));
@@ -46,7 +46,7 @@ public class AdbServerOwnershipTests
     [Fact] // a same-named binary from another location is NOT ours
     public void ServerOutsideOurEngineDirectory_MustNotBeStopped()
     {
-        var impostor = @"C:\Temp\other\engine\PhoneLink.Bridge.exe";
+        var impostor = @"C:\Temp\other\engine\adb.exe";
 
         var decision = AdbServerOwnership.Decide(OurBridge, [P(300, impostor)]);
 
@@ -56,7 +56,7 @@ public class AdbServerOwnershipTests
     [Fact] // a second PhoneLink install is a different product instance
     public void BridgeFromADifferentInstallation_IsNotOurs()
     {
-        var otherInstall = @"D:\PhoneLink Pro\engine\PhoneLink.Bridge.exe";
+        var otherInstall = @"D:\PhoneLink Pro\engine\adb.exe";
 
         Assert.Equal(AdbOwnershipDecision.NotOurs,
             AdbServerOwnership.Decide(OurBridge, [P(400, otherInstall)]));
@@ -115,7 +115,7 @@ public class AdbServerOwnershipTests
     public void MatchingNameButDifferentPath_IsNeverOwned()
     {
         // Same file NAME as our bridge, different directory.
-        var sameName = @"C:\Somewhere\Else\PhoneLink.Bridge.exe";
+        var sameName = @"C:\Somewhere\Else\adb.exe";
 
         var decision = AdbServerOwnership.Decide(OurBridge, [P(1, sameName)]);
 

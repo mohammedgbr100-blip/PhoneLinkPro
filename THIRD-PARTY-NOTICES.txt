@@ -31,10 +31,11 @@ Full license texts:
 --------------------------------------------------------------------------------
 NOTE ON FILE NAMES
 --------------------------------------------------------------------------------
-For product-integration reasons some redistributed executables were renamed and
-placed in the "engine" subfolder of the installation directory. No source code
-of any component was modified. The mapping is stated for each component below so
-that recipients can identify exactly what they received.
+The redistributed third-party files are placed in the "engine" subfolder of the
+installation directory under their ORIGINAL upstream names, byte-for-byte as
+published (from v1.2.1 on; v1.2.0 and earlier used renamed copies). No source
+code of any component was modified. The files are listed for each component
+below so that recipients can identify exactly what they received.
 
 ================================================================================
 1. scrcpy
@@ -44,13 +45,13 @@ Upstream:       https://github.com/Genymobile/scrcpy
 Copyright:      Copyright (C) 2018 Genymobile
                 Copyright (C) 2018-2026 Romain Vimont
 License:        Apache License, Version 2.0  -> Licenses/Apache-2.0.txt
-Redistributed:  engine/PhoneLink.Engine.exe  (renamed from scrcpy.exe)
-                engine/core.dat              (renamed from scrcpy-server)
+Redistributed:  engine/scrcpy.exe           (unmodified, original name)
+                engine/scrcpy-server        (unmodified, original name)
 
 Changes made by the publisher of PhoneLink Pro, as required by section 4(b) of
 the Apache License, Version 2.0:
-  - The files "scrcpy.exe" and "scrcpy-server" were renamed as shown above.
-  - No modification was made to the contents of either file.
+  - None. Both files are redistributed unmodified, under their original names.
+  - (Up to v1.2.0 they were shipped renamed; that renaming has been removed.)
   - The program is invoked with the documented environment variables ADB,
     SCRCPY_SERVER_PATH and SCRCPY_ICON_PATH, and with documented command-line
     options. No patch was applied to the program itself.
@@ -67,14 +68,14 @@ License:        Apache License, Version 2.0  -> Licenses/Apache-2.0.txt
 Obtained from:  Google's prebuilt platform-tools_r36.0.0-win.zip, as fetched
                 (SHA-256 pinned) by scrcpy's app/deps/adb_windows.sh at v3.3.4
                 and shipped inside the official scrcpy-win64-v3.3.4.zip.
-Redistributed:  engine/PhoneLink.Bridge.exe  (renamed from adb.exe)
-                engine/AdbWinApi.dll         (unmodified, original name)
-                engine/AdbWinUsbApi.dll      (unmodified, original name)
+Redistributed:  engine/adb.exe              (unmodified, original name)
+                engine/AdbWinApi.dll        (unmodified, original name)
+                engine/AdbWinUsbApi.dll     (unmodified, original name)
 
 Changes made by the publisher of PhoneLink Pro, as required by section 4(b) of
 the Apache License, Version 2.0:
-  - The file "adb.exe" was renamed as shown above.
-  - No modification was made to the contents of any of these files.
+  - None. These files are redistributed unmodified, under their original names.
+  - (Up to v1.2.0 adb.exe was shipped renamed; that renaming has been removed.)
 
 AdbWinApi.dll version resource:    2.0.0.0, "Android SDK", Google, inc.,
                                    Copyright (C) 2006 The Android Open Source
@@ -216,8 +217,11 @@ Still open — to be completed before distributing the binaries (installer):
       AOSP base library libbase (Apache-2.0), the LLVM C++ runtime (libc++,
       libc++abi, libunwind; Apache-2.0 WITH LLVM-exception) and the mingw-w64
       runtime. Google lists their full notices in the NOTICE.txt file of the
-      platform-tools package; that file is not part of the scrcpy package and
-      is not yet reproduced here.
+      platform-tools package; that file is not part of the scrcpy package.
+      It is reproduced, unmodified, in Licenses/platform-tools-NOTICE.txt
+      (1089730 bytes, SHA-256
+      b319ee2dc88f5d38b0921b0349bf6f7a1f7b30453ecef2180a74989503d7f704),
+      taken on 2026-12-10 from the exact package below.
       Exact source package: platform-tools_r36.0.0-win.zip from
       https://dl.google.com/android/repository/ (7138784 bytes, SHA-256
       12c2841f354e92a0eb2fd7bf6f0f9bf8538abce7bd6b060ac8349d6f6a61107c, the
@@ -225,14 +229,17 @@ Still open — to be completed before distributing the binaries (installer):
       Security/fetch-platform-tools-notice.ps1 copies that package's NOTICE.txt,
       unmodified, to Licenses/platform-tools-NOTICE.txt after proving the
       package's adb.exe, AdbWinApi.dll and AdbWinUsbApi.dll are byte-identical
-      to the shipped engine files. Until that file exists, release.ps1 marks
-      every build NOT FOR PUBLIC RELEASE.
+      to the shipped engine files. release.ps1 (ReleasePolicy.ps1) never marks
+      a build releasable unless that file is present with exactly the SHA-256
+      above.
       libusb is LGPL-2.1+ and is statically linked into adb.exe. Its source,
       and the AOSP source of adb needed to relink it, are available from
       https://github.com/libusb/libusb and
-      https://android.googlesource.com/platform/packages/modules/adb/ ; whether
-      pointing to those sources meets LGPL-2.1 section 6 for this binary has not
-      been reviewed by counsel.
+      https://android.googlesource.com/platform/packages/modules/adb/ . AOSP
+      publishes no source tag for Platform-Tools 36.0.0 (adb build 13206524):
+      the newest platform-tools tag there is platform-tools-35.0.2 (checked
+      2026-12-10). Whether pointing to those sources meets LGPL-2.1 section 6
+      for this binary has not been reviewed by counsel.
 
   (e) ANDROID PLATFORM-TOOLS TERMS. adb is Apache-2.0 licensed as part of the
       Android Open Source Project, but the bundled copy is Google's prebuilt
@@ -240,8 +247,10 @@ Still open — to be completed before distributing the binaries (installer):
       the Android SDK License Agreement. Its section 3.4 forbids
       redistributing the SDK except as required by third-party licenses, and
       section 3.5 says components under an open-source license are governed
-      solely by that license. Whether section 3.5 covers redistributing this
-      prebuilt adb.exe has not been reviewed by counsel.
+      solely by that license. The publisher accepted the Android SDK License
+      Agreement on 2026-12-10 to obtain the NOTICE in item (d). Whether
+      section 3.5 covers redistributing this prebuilt adb.exe has not been
+      reviewed by counsel.
 
 ================================================================================
 CONTACT
@@ -249,5 +258,5 @@ CONTACT
 For source-code requests or licensing questions regarding the components listed
 above, contact the publisher of PhoneLink Pro: ENG. Mohammed Sattar.
 
-Last updated: 2026-11-13
+Last updated: 2026-12-10
 ================================================================================
